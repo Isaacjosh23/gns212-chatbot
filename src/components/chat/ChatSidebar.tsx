@@ -7,6 +7,7 @@ export function ChatSidebar() {
   const {
     conversations,
     activeConversationId,
+    isLoadingConversations,
     handleSelectConversation,
     handleNewConversation,
   } = useChatContext();
@@ -23,7 +24,11 @@ export function ChatSidebar() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
-        {conversations.length === 0 ? (
+        {isLoadingConversations ? (
+          <div className="flex justify-center py-6">
+            <div className="h-6 w-6 border-2 border-[var(--navy)] border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : conversations.length === 0 ? (
           <p className="text-xl text-foreground px-2 py-3">
             No conversations yet
           </p>

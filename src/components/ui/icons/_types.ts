@@ -3,6 +3,8 @@ export interface IconProps {
 }
 
 export const Icons = {
+  Checked: "checked",
+  Copy: "copy",
   EyeClose: "eye-close",
   EyeOpen: "eye-open",
   Google: "google",

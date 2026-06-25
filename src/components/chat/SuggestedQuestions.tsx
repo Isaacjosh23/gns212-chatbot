@@ -18,7 +18,7 @@ export function SuggestedQuestions({
           key={index}
           variant="outline"
           onClick={() => onSelectQuestion(question)}
-          className="text-xl border-[var(--navy)] text-foreground hover:bg-transparent hover:border-white hover:text-white cursor-pointer py-1.5 sm:py-2"
+          className="text-xl border-[var(--navy)] text-foreground hover:bg-transparent cursor-pointer py-1.5 sm:py-2"
         >
           {question}
         </Button>

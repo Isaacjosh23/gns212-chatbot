@@ -8,12 +8,19 @@ import {
   useEffect,
 } from "react";
 import { ChatMessage, Conversation } from "@/types/chat";
+import {
+  getConversations,
+  createConversation,
+  updateConversationTitle,
+} from "@/lib/supabase/conversations";
+import { getMessages, saveMessage } from "@/lib/supabase/messages";
 
 interface ChatContextType {
   conversations: Conversation[];
   activeConversationId: string | undefined;
   currentMessages: ChatMessage[];
   isLoading: boolean;
+  isLoadingConversations: boolean;
   isDarkMode: boolean;
   isMobileMenuOpen: boolean;
   handleSendMessage: (message: string) => Promise<void>;
@@ -31,7 +38,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [activeConversationId, setActiveConversationId] = useState<
     string | undefined
   >();
+  const [currentMessages, setCurrentMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true);
 
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== "undefined") {
@@ -42,9 +51,58 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const currentMessages = activeConversationId
-    ? conversations.find((c) => c.id === activeConversationId)?.messages || []
-    : [];
+  useEffect(() => {
+    const loadConversations = async () => {
+      setIsLoadingConversations(true);
+      const data = await getConversations();
+      const mapped: Conversation[] = data.map(
+        (c: {
+          id: string;
+          title: string;
+          created_at: string;
+          updated_at: string;
+        }) => ({
+          id: c.id,
+          title: c.title,
+          messages: [],
+          createdAt: new Date(c.created_at),
+          updatedAt: new Date(c.updated_at),
+        }),
+      );
+      setConversations(mapped);
+      setIsLoadingConversations(false);
+    };
+    loadConversations();
+  }, []);
+
+  useEffect(() => {
+    if (!activeConversationId) {
+      setCurrentMessages([]);
+      return;
+    }
+
+    const loadMessages = async () => {
+      const data = await getMessages(activeConversationId);
+      const mapped: ChatMessage[] = data.map(
+        (m: {
+          id: string;
+          role: "user" | "assistant";
+          content: string;
+          citations: { chapter: number; page: number }[];
+          created_at: string;
+        }) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          citations: m.citations || [],
+          timestamp: new Date(m.created_at),
+        }),
+      );
+      setCurrentMessages(mapped);
+    };
+
+    loadMessages();
+  }, [activeConversationId]);
 
   const generateConversationTitle = async (
     message: string,
@@ -71,41 +129,48 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     };
 
     let targetConvId = activeConversationId;
+    const isNewConversation =
+      !activeConversationId ||
+      !conversations.some((c) => c.id === activeConversationId);
 
-    if (!activeConversationId) {
+    if (isNewConversation) {
       const title = await generateConversationTitle(message);
-      const newConv: Conversation = {
-        id: Date.now().toString(),
-        title,
-        messages: [userMessage],
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      setConversations((prev) => [newConv, ...prev]);
-      setActiveConversationId(newConv.id);
+      const newConv = await createConversation(title);
+      if (!newConv) return;
+
       targetConvId = newConv.id;
+
+      setConversations((prev) => [
+        {
+          id: newConv.id,
+          title: newConv.title,
+          messages: [],
+          createdAt: new Date(newConv.created_at),
+          updatedAt: new Date(newConv.updated_at),
+        },
+        ...prev,
+      ]);
+      setActiveConversationId(newConv.id);
     } else {
       const isDefaultTitle =
         conversations.find((c) => c.id === activeConversationId)?.title ===
         "New Conversation";
 
-      const newTitle = isDefaultTitle
-        ? await generateConversationTitle(message)
-        : conversations.find((c) => c.id === activeConversationId)?.title || "";
-
-      setConversations((prev) =>
-        prev.map((conv) =>
-          conv.id === activeConversationId
-            ? {
-                ...conv,
-                messages: [...conv.messages, userMessage],
-                title: newTitle,
-                updatedAt: new Date(),
-              }
-            : conv,
-        ),
-      );
+      if (isDefaultTitle && targetConvId) {
+        const newTitle = await generateConversationTitle(message);
+        await updateConversationTitle(targetConvId, newTitle);
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === targetConvId ? { ...c, title: newTitle } : c,
+          ),
+        );
+      }
     }
+
+    if (!targetConvId) return;
+
+    await saveMessage(targetConvId, "user", message);
+    setCurrentMessages((prev) => [...prev, userMessage]);
 
     setIsLoading(true);
 
@@ -125,6 +190,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         throw new Error(data.error || "Failed to get response");
       }
 
+      await saveMessage(
+        targetConvId,
+        "assistant",
+        data.content,
+        data.citations || [],
+      );
+
       const assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         content: data.content,
@@ -133,15 +205,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         citations: data.citations,
       };
 
+      setCurrentMessages((prev) => [...prev, assistantMessage]);
+
       setConversations((prev) =>
         prev.map((conv) =>
-          conv.id === targetConvId
-            ? {
-                ...conv,
-                messages: [...conv.messages, assistantMessage],
-                updatedAt: new Date(),
-              }
-            : conv,
+          conv.id === targetConvId ? { ...conv, updatedAt: new Date() } : conv,
         ),
       );
     } catch (error) {
@@ -156,15 +224,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   };
 
   const handleNewConversation = () => {
-    const newConv: Conversation = {
-      id: Date.now().toString(),
-      title: "New Conversation",
-      messages: [],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    setConversations((prev) => [...prev, newConv]);
-    setActiveConversationId(newConv.id);
+    setActiveConversationId(undefined);
+    setCurrentMessages([]);
   };
 
   const handleSelectConversation = (id: string) => {
@@ -201,6 +262,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         activeConversationId,
         currentMessages,
         isLoading,
+        isLoadingConversations,
         isDarkMode,
         isMobileMenuOpen,
         handleSendMessage,
