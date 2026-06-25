@@ -12,6 +12,7 @@ import {
   getConversations,
   createConversation,
   updateConversationTitle,
+  deleteConversation,
 } from "@/lib/supabase/conversations";
 import { getMessages, saveMessage } from "@/lib/supabase/messages";
 
@@ -29,6 +30,8 @@ interface ChatContextType {
   handleSelectConversation: (id: string) => void;
   toggleDarkMode: () => void;
   toggleMobileMenu: () => void;
+  handleDeleteConversation: (id: string) => Promise<void>;
+  handleRenameConversation: (id: string, title: string) => Promise<void>;
 }
 
 const ChatContext = createContext<ChatContextType | null>(null);
@@ -232,6 +235,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setActiveConversationId(id);
   };
 
+  const handleDeleteConversation = async (id: string) => {
+    await deleteConversation(id);
+    setConversations((prev) => prev.filter((c) => c.id !== id));
+    if (activeConversationId === id) {
+      setActiveConversationId(undefined);
+      setCurrentMessages([]);
+    }
+  };
+
+  const handleRenameConversation = async (id: string, title: string) => {
+    await updateConversationTitle(id, title);
+    setConversations((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, title } : c)),
+    );
+  };
+
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add("dark");
@@ -271,6 +290,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         handleSelectConversation,
         toggleDarkMode,
         toggleMobileMenu,
+        handleDeleteConversation,
+        handleRenameConversation,
       }}
     >
       {children}
