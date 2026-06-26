@@ -7,7 +7,10 @@ interface DeleteModalProps {
 
 function DeleteModal({ onHandleDelete, onModalDelete }: DeleteModalProps) {
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+      onClick={() => onModalDelete(null)}
+    >
       <div className="bg-[var(--bg-surface)] rounded-xl shadow-xl p-6 w-full max-w-[25rem] sm:max-w-[30rem] grid gap-4">
         <div className="grid gap-1">
           <h2 className="text-2xl font-semibold text-foreground mb-2">
@@ -22,7 +25,7 @@ function DeleteModal({ onHandleDelete, onModalDelete }: DeleteModalProps) {
           <Button
             variant="outline"
             onClick={() => onModalDelete(null)}
-            className="cursor-pointer text-xl"
+            className="cursor-pointer text-xl text-[var(--navy)] border border-[var(--navy)]"
           >
             Cancel
           </Button>

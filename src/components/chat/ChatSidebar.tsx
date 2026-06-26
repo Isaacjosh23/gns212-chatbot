@@ -79,11 +79,11 @@ export function ChatSidebar() {
                     }}
                     className={`absolute right-1 top-1/2 -translate-y-1/2 rounded cursor-pointer transition-opacity ${
                       activeConversationId === conv.id
-                        ? "opacity-100 hover:bg-white/20"
-                        : "opacity-0 group-hover:opacity-100 hover:bg-black/10"
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100"
                     }`}
                   >
-                    <MenuDotsIcon className="size-9 text-foreground" />
+                    <MenuDotsIcon className="size-9 text-white" />
                   </button>
                 )}
 

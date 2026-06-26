@@ -24,6 +24,7 @@ interface ChatContextType {
   isLoadingConversations: boolean;
   isDarkMode: boolean;
   isMobileMenuOpen: boolean;
+  isLoadingMessages: boolean;
   handleSendMessage: (message: string) => Promise<void>;
   handleSuggestionClick: (question: string) => void;
   handleNewConversation: () => void;
@@ -44,6 +45,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [currentMessages, setCurrentMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
 
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== "undefined") {
@@ -85,6 +87,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }
 
     const loadMessages = async () => {
+      setIsLoadingMessages(true);
       const data = await getMessages(activeConversationId);
       const mapped: ChatMessage[] = data.map(
         (m: {
@@ -102,6 +105,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         }),
       );
       setCurrentMessages(mapped);
+      setIsLoadingMessages(false);
     };
 
     loadMessages();
@@ -282,6 +286,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         currentMessages,
         isLoading,
         isLoadingConversations,
+        isLoadingMessages,
         isDarkMode,
         isMobileMenuOpen,
         handleSendMessage,

@@ -58,7 +58,7 @@ function ConversationItem({
       className={`w-full text-left px-3 py-2 rounded-lg transition-colors line-clamp-2 text-xl cursor-pointer pr-8 ${
         isActive
           ? "bg-[var(--navy)] text-white font-medium"
-          : "text-foreground hover:bg-[var(--navy-mid)]"
+          : "text-foreground hover:bg-[var(--navy-mid)] hover:text-white"
       }`}
     >
       {conv.title}
