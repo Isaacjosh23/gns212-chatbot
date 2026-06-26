@@ -45,7 +45,7 @@ export function ChatInput() {
       <Button
         onClick={handleSend}
         disabled={!input.trim() || isLoading}
-        className="bg-[var(--navy)] hover:bg-[var(--navy-mid)] text-white flex-shrink-0 p-1.5 sm:p-2 h-auto min-h-10 sm:min-h-11"
+        className="bg-[var(--navy)] hover:bg-[var(--navy-mid)] text-white flex-shrink-0 p-1.5 sm:p-2 h-auto min-h-10 sm:min-h-11 cursor-pointer"
       >
         <SendIcon className="w-6 md:w-8 h-6 sm:h-7 md:h-8" />
       </Button>

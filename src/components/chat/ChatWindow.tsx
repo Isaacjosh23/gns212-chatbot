@@ -1,15 +1,40 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { MessageBubble } from "./MessageBubble";
 import { TypingIndicator } from "./TypingIndicator";
 import { SuggestedQuestions } from "./SuggestedQuestions";
 import { useChatContext } from "@/context/ChatContext";
+import { useAppSelector } from "@/store/hooks";
+import { createClient } from "@/lib/supabase/client";
 
 export function ChatWindow() {
-  const { currentMessages, isLoading, handleSuggestionClick } =
-    useChatContext();
+  const {
+    currentMessages,
+    isLoading,
+    isLoadingMessages,
+    handleSuggestionClick,
+  } = useChatContext();
+
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const [firstName, setFirstName] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) {
+        // Email signup stores first_name in user_metadata
+        // Google OAuth stores full name in user_metadata.full_name or user_metadata.name
+        const name =
+          user.user_metadata?.first_name ||
+          user.user_metadata?.full_name?.split(" ")[0] ||
+          user.user_metadata?.name?.split(" ")[0] ||
+          null;
+        setFirstName(name);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -30,14 +55,20 @@ export function ChatWindow() {
   return (
     <div className="h-full flex flex-col overflow-hidden bg-[var(--bg-page)]">
       <div className="flex-1 overflow-y-auto px-2 sm:px-3 md:px-4 py-2 sm:py-3 md:py-4 space-y-2 sm:space-y-2.5 md:space-y-3">
-        {currentMessages.length === 0 && !isLoading ? (
+        {isLoadingMessages ? (
+          <div className="h-full flex items-center justify-center">
+            <div className="h-8 w-8 border-2 border-[var(--navy)] border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : currentMessages.length === 0 && !isLoading ? (
           <div className="h-full flex flex-col items-center justify-center gap-3 sm:gap-4 md:gap-6">
             <div className="text-center px-3 sm:px-4">
               <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[var(--navy)] mb-1 sm:mb-1.5">
                 GNS 212 Assistant
               </h1>
               <p className="text-[var(--text-secondary)] text-xl md:text-2xl">
-                Ask about the course
+                {firstName
+                  ? `Hey ${firstName} 👋, ask about the course`
+                  : "Ask about the course"}
               </p>
             </div>
 
