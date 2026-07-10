@@ -77,13 +77,13 @@ export function ChatSidebar() {
                       e.stopPropagation();
                       setOpenMenuId(openMenuId === conv.id ? null : conv.id);
                     }}
-                    className={`absolute right-1 top-1/2 -translate-y-1/2 rounded cursor-pointer transition-opacity ${
+                    className={`absolute right-1 top-1/2 -translate-y-1/2 rounded cursor-pointer transition-opacity  ${
                       activeConversationId === conv.id
-                        ? "opacity-100"
-                        : "opacity-0 group-hover:opacity-100"
+                        ? "opacity-100 text-white"
+                        : "hover:text-white"
                     }`}
                   >
-                    <MenuDotsIcon className="size-9 text-white" />
+                    <MenuDotsIcon className="size-9" />
                   </button>
                 )}
 

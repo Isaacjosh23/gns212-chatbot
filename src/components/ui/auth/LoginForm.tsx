@@ -58,7 +58,7 @@ export function LoginForm() {
           Welcome back
         </h1>
         <p className="text-[1.4rem] text-[var(--text-secondary)] text-center">
-          Sign in to your GNS 212 account
+          Sign in to your GST 212 account
         </p>
       </div>
 

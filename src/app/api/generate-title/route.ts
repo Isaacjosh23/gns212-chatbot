@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
 
     const result = await model.generateContent(
       `Generate a very short, descriptive title (max 4 words) for a conversation that starts with this message: "${message}". 
-      Examples: "Morning greetings", "Exchange pleasantries", "GNS 212 assessment help", "Course learning outcomes".
+      Examples: "Morning greetings", "Exchange pleasantries", "GST 212 assessment help", "Course learning outcomes".
       Return ONLY the title, nothing else. No punctuation at the end.`,
     );
 
