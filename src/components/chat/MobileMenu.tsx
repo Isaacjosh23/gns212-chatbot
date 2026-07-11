@@ -116,8 +116,8 @@ export function MobileMenu() {
                     }}
                     className={`absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded cursor-pointer transition-opacity ${
                       activeConversationId === conv.id
-                        ? "opacity-100 hover:bg-white/20"
-                        : "opacity-0 group-hover:opacity-100 hover:bg-black/10"
+                        ? "opacity-100 text-white"
+                        : "hover:text-white text-[var(--navy)]"
                     }`}
                   >
                     <MenuDotsIcon className="size-9" />

@@ -45,7 +45,7 @@ export function ChatWindow() {
   const suggestedQuestions =
     currentMessages.length === 0
       ? [
-          "What is GNS 212?",
+          "What is GST 212?",
           "What are the main topics?",
           "How does assessment work?",
           "What are the learning outcomes?",
@@ -63,7 +63,7 @@ export function ChatWindow() {
           <div className="h-full flex flex-col items-center justify-center gap-3 sm:gap-4 md:gap-6">
             <div className="text-center px-3 sm:px-4">
               <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[var(--navy)] mb-1 sm:mb-1.5">
-                GNS 212 Assistant
+                GST 212 Assistant
               </h1>
               <p className="text-[var(--text-secondary)] text-xl md:text-2xl">
                 {firstName

@@ -95,7 +95,7 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
-  /* GNS 212 custom tokens */
+  /* GST 212 custom tokens */
   --navy: #0d2349;
   --navy-mid: #1a3a6b;
   --navy-light: #e8edf7;
@@ -143,7 +143,7 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 
-  /* GNS 212 custom tokens */
+  /* GST 212 custom tokens */
   --navy: #4a7fd4;
   --navy-mid: #2d5ba8;
   --navy-light: #1a2f52;
