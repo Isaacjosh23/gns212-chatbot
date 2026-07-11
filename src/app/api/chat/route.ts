@@ -1,7 +1,35 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { GoogleGenAI } from "@google/genai";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+
+async function searchDocuments(query: string) {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  );
+
+  const response = await genAI.models.embedContent({
+    model: "gemini-embedding-001",
+    contents: query,
+    config: { outputDimensionality: 768 },
+  });
+  const embedding = response.embeddings![0].values!;
+
+  const { data, error } = await supabase.rpc("match_documents", {
+    query_embedding: embedding,
+    match_threshold: 0.5,
+    match_count: 5,
+  });
+
+  if (error) {
+    console.error("Search error:", error);
+    return [];
+  }
+
+  return data || [];
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,24 +42,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
-      systemInstruction: `You are an AI teaching assistant for GST 212 at the University of Ilorin.
+    // Search for relevant documents from the textbook
+    const relevantDocs = await searchDocuments(message);
 
-GST 212 is "Philosophy, Logic and Human Existence" - NOT "Use of English II" which is GNS 112.
-
-STRICT RULES:
-- You do NOT have the course materials yet
-- Do NOT make up, guess, or hallucinate any course content, topics, learning outcomes, or textbook references
-- If a student asks about course content, topics, assessments, learning outcomes, or anything specific to GST 212 materials, respond with exactly this: "I don't have the GST 212 course materials loaded yet. Please check back soon or consult your lecturer directly."
-- You CAN respond naturally to greetings and casual conversation
-- You CAN confirm that GST 212 is "Philosophy, Logic and Human Existence" at the University of Ilorin
-- You CANNOT provide any specific course content until the actual materials are uploaded
-
-For general conversation:
-- Be warm, friendly and encouraging to students
-- Do NOT include any CITATIONS line for casual conversation`,
-    });
+    // Build context from retrieved chunks
+    const context =
+      relevantDocs.length > 0
+        ? relevantDocs
+            .map((doc: { content: string }) => doc.content)
+            .join("\n\n")
+        : "";
 
     const history =
       conversationHistory
@@ -44,10 +64,41 @@ For general conversation:
           parts: [{ text: msg.content }],
         })) || [];
 
-    const chat = model.startChat({ history });
+    // Include context in the message if available
 
-    const result = await chat.sendMessage(message);
-    const responseText = result.response.text();
+    const messageWithContext = context
+      ? `Textbook context:\n${context}\n\nStudent question: ${message}`
+      : message;
+
+    const response = await genAI.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [
+        ...history,
+        { role: "user", parts: [{ text: messageWithContext }] },
+      ],
+      config: {
+        systemInstruction: `You are an AI teaching assistant for GST 212 (Philosophy, Logic and Human Existence) at the University of Ilorin.
+
+Your role is to help students understand course concepts using ONLY the provided textbook content.
+
+STRICT RULES:
+- Answer ONLY from the context provided below
+- If the context contains relevant information, answer clearly and cite the source
+- If no relevant context is found, say: "I don't have information about that in the GST 212 course materials. Please check with your lecturer directly."
+- Do NOT make up, guess, or hallucinate any course content
+- You CAN respond naturally to greetings and casual conversation
+- For casual conversation, do NOT include any CITATIONS line
+
+When answering from the textbook:
+- Be clear and academic in your response
+- At the end include a citation in this exact format: CITATIONS: Chapter [number], Page [number]
+- Only include citations when you are answering from the textbook content
+
+For general conversation:
+- Be warm, friendly and encouraging to students`,
+      },
+    });
+    const responseText = response.text ?? "";
 
     const citations = parseCitations(responseText);
     const cleanContent = responseText.replace(/CITATIONS:[\s\S]*$/, "").trim();
@@ -73,14 +124,14 @@ For general conversation:
 }
 
 function parseCitations(text: string) {
-  const citations: { chapter: string; page: number }[] = [];
+  const citations: { chapter: number; page: number }[] = [];
   const citationMatch = text.match(
-    /CITATIONS:\s*Chapter\s+(\w+),\s*Page\s+(\d+)/i,
+    /CITATIONS:\s*Chapter\s+(\d+),\s*Page\s+(\d+)/i,
   );
 
   if (citationMatch) {
     citations.push({
-      chapter: citationMatch[1],
+      chapter: parseInt(citationMatch[1]),
       page: parseInt(citationMatch[2]),
     });
   }
