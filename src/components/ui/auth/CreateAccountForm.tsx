@@ -87,7 +87,7 @@ export function CreateAccountForm() {
           Create account
         </h1>
         <p className="text-[1.4rem] text-[var(--text-secondary)] text-center">
-          Join GNS 212 and start learning smarter
+          Join GST 212 and start learning smarter
         </p>
       </div>
 

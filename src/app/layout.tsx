@@ -4,9 +4,9 @@ import "./globals.css";
 import { ReduxProvider } from "@/store/provider";
 
 export const metadata: Metadata = {
-  title: "GNS 212 AI Teaching Assistant",
+  title: "GST 212 AI Teaching Assistant",
   description:
-    "An AI-powered chatbot for GNS 212 students at the University of Ilorin",
+    "An AI-powered chatbot for GST 212 students at the University of Ilorin",
 };
 
 const inter = Inter({

@@ -1,8 +1,8 @@
-# GNS 212 AI Teaching Assistant — Project Context
+# GST 212 AI Teaching Assistant — Project Context
 
 ## Overview
 
-A web-based AI chatbot for students enrolled in **GNS 212** at the **University of Ilorin**. Students ask questions about the course and receive answers grounded exclusively in the official GNS 212 textbook, with exact page number and chapter citations. Uses **RAG (Retrieval-Augmented Generation)** architecture.
+A web-based AI chatbot for students enrolled in **GST 212** at the **University of Ilorin**. Students ask questions about the course and receive answers grounded exclusively in the official GST 212 textbook, with exact page number and chapter citations. Uses **RAG (Retrieval-Augmented Generation)** architecture.
 
 ---
 

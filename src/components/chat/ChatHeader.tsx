@@ -20,7 +20,7 @@ export function ChatHeader() {
           G
         </div>
         <h1 className="text-xl md:text-2xl font-bold tracking-tight">
-          GNS 212
+          GST 212
         </h1>
       </div>
 

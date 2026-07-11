@@ -34,7 +34,7 @@ export function ChatInput() {
           setInput(e.target.value)
         }
         onKeyPress={handleKeyPress}
-        placeholder="Ask about GNS 212"
+        placeholder="Ask about GST 212"
         disabled={isLoading}
         rows={1}
         autoResize
