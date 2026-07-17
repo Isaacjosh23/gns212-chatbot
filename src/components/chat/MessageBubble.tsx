@@ -34,9 +34,10 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
       <div className="flex flex-col gap-1">
         <div
-          className={`max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 md:py-2.5 rounded-lg ${
+          className={`max-w-xs sm:max-w-[70rem] px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 md:py-2.5 rounded-lg ${
             isUser
-              ? "bg-[var(--navy)] text-white rounded-br-none"
+              ? // md:max-w-md lg:max-w-lg
+                "bg-[var(--navy)] text-white rounded-br-none"
               : "bg-[var(--bg-surface)] rounded-bl-none border border-[var(--navy-mid)]/10"
           }`}
         >
@@ -51,19 +52,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               }`}
             >
               <ReactMarkdown>{message.content}</ReactMarkdown>
-            </div>
-          )}
-
-          {!isUser && message.citations && message.citations.length > 0 && (
-            <div className="mt-1 sm:mt-1.5 pt-1 sm:pt-1.5 border-t border-[var(--navy-mid)]/20 flex flex-wrap gap-0.5 sm:gap-1">
-              {message.citations.map((citation, idx) => (
-                <span
-                  key={idx}
-                  className="text-xl text-[var(--gold)] font-medium"
-                >
-                  Ch. {citation.chapter}, p. {citation.page}
-                </span>
-              ))}
             </div>
           )}
         </div>
