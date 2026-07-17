@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import PDFParser from "pdf2json";
 import { createClient } from "@supabase/supabase-js";
 import { GoogleGenAI } from "@google/genai";
 
@@ -11,13 +10,39 @@ const supabase = createClient(
 
 const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
-function chunkText(text: string, chunkSize = 400, overlap = 50): string[] {
-  const words = text.split(/\s+/);
-  const chunks: string[] = [];
+function chunkTextWithMetadata(text: string, chunkSize = 400, overlap = 50) {
+  const lines = text.split("\n");
+  let currentChapter = "";
+  let currentPage = 0;
+  let currentWords: string[] = [];
+  const chunks: { text: string; chapter: string; page: number }[] = [];
 
-  for (let i = 0; i < words.length; i += chunkSize - overlap) {
-    const chunk = words.slice(i, i + chunkSize).join(" ");
-    if (chunk.trim()) chunks.push(chunk);
+  for (const line of lines) {
+    if (line.startsWith("CHAPTER")) {
+      currentChapter = line.replace("CHAPTER", "").trim();
+      continue;
+    }
+    if (line.startsWith("PAGE")) {
+      currentPage = parseInt(line.replace("PAGE", "").trim());
+      continue;
+    }
+
+    const words = line.split(/\s+/).filter(Boolean);
+    currentWords.push(...words);
+
+    while (currentWords.length >= chunkSize) {
+      const chunk = currentWords.slice(0, chunkSize).join(" ");
+      chunks.push({ text: chunk, chapter: currentChapter, page: currentPage });
+      currentWords = currentWords.slice(chunkSize - overlap);
+    }
+  }
+
+  if (currentWords.length > 0) {
+    chunks.push({
+      text: currentWords.join(" "),
+      chapter: currentChapter,
+      page: currentPage,
+    });
   }
 
   return chunks;
@@ -32,39 +57,14 @@ async function generateEmbedding(text: string): Promise<number[]> {
   return response.embeddings![0].values!;
 }
 
-async function extractTextFromPDF(filePath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const parser = new PDFParser();
-
-    parser.on("pdfParser_dataReady", (data) => {
-      const text = data.Pages.map((page) =>
-        page.Texts.map((t) => {
-          try {
-            return decodeURIComponent(t.R[0].T);
-          } catch {
-            return t.R[0].T;
-          }
-        }).join(" "),
-      ).join("\n");
-      resolve(text);
-    });
-
-    parser.on("pdfParser_dataError", (err) => {
-      reject(err);
-    });
-
-    parser.loadPDF(filePath);
-  });
-}
-
 async function ingest() {
-  const pdfPath = path.join(process.cwd(), "scripts", "textbook.pdf");
+  const textPath = path.join(process.cwd(), "scripts", "extracted.txt");
 
-  console.log("Extracting text from PDF...");
-  const pdfText = await extractTextFromPDF(pdfPath);
+  console.log("Reading extracted text...");
+  const pdfText = fs.readFileSync(textPath, "utf-8");
   console.log(`Total text length: ${pdfText.length}`);
 
-  const chunks = chunkText(pdfText);
+  const chunks = chunkTextWithMetadata(pdfText);
   console.log(`Total chunks: ${chunks.length}`);
 
   for (let i = 0; i < chunks.length; i++) {
@@ -72,12 +72,14 @@ async function ingest() {
     console.log(`Processing chunk ${i + 1}/${chunks.length}...`);
 
     try {
-      const embedding = await generateEmbedding(chunk);
+      const embedding = await generateEmbedding(chunk.text);
 
       const { error } = await supabase.from("documents").insert({
-        content: chunk,
+        content: chunk.text,
         metadata: {
           source: "GST 212 Textbook",
+          chapter: chunk.chapter,
+          page: chunk.page,
           chunk_index: i,
         },
         embedding,
@@ -86,7 +88,9 @@ async function ingest() {
       if (error) {
         console.error(`Error inserting chunk ${i + 1}:`, error);
       } else {
-        console.log(`✓ Chunk ${i + 1} inserted`);
+        console.log(
+          `✓ Chunk ${i + 1} inserted — Chapter: ${chunk.chapter}, Page: ${chunk.page}`,
+        );
       }
 
       await new Promise((r) => setTimeout(r, 500));

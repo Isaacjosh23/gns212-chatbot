@@ -19,8 +19,8 @@ async function searchDocuments(query: string) {
 
   const { data, error } = await supabase.rpc("match_documents", {
     query_embedding: embedding,
-    match_threshold: 0.5,
-    match_count: 5,
+    match_threshold: 0.3,
+    match_count: 10,
   });
 
   if (error) {
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     // Include context in the message if available
 
     const messageWithContext = context
-      ? `Textbook context:\n${context}\n\nStudent question: ${message}`
+      ? `Use the following textbook content to answer the student's question. The student did not provide this — it comes from the GST 212 textbook:\n\n${context}\n\nStudent question: ${message}`
       : message;
 
     const response = await genAI.models.generateContent({
@@ -77,35 +77,46 @@ export async function POST(request: NextRequest) {
         { role: "user", parts: [{ text: messageWithContext }] },
       ],
       config: {
-        systemInstruction: `You are an AI teaching assistant for GST 212 (Philosophy, Logic and Human Existence) at the University of Ilorin.
+        systemInstruction: `You are a friendly and helpful AI teaching assistant for GST 212 (Philosophy, Logic and Human Existence) at the University of Ilorin.
 
-Your role is to help students understand course concepts using ONLY the provided textbook content.
+The GST 212 textbook covers these main topics:
+1. The Meaning and Nature of Philosophy
+2. Modes of Philosophy
+3. Branches of Philosophy
+4. Logic, Syllogism, and Arguments
+5. Fallacies and Laws of Thought
+6. Creative and Critical Thinking
 
-STRICT RULES:
-- Answer ONLY from the context provided below
-- If the context contains relevant information, answer clearly and cite the source
+When a student asks about the main topics, course outline, or what the course covers, always use the list above.
+
+Your role is to help students understand course concepts using the provided textbook content.
+
+HOW TO RESPOND:
+- Always explain concepts in your own words — simple, clear and easy to understand
+- Never copy text directly from the textbook — always rephrase and simplify
+- Use relatable everyday examples to illustrate concepts wherever possible
+- If a concept has multiple parts (like 4 modes), make sure you cover ALL of them completely
+- Be thorough — do not leave out any parts mentioned in the textbook content provided
+- Be warm, encouraging and supportive — you are helping students learn
+- Keep responses well structured using bullet points or numbered lists where appropriate
+
+CONTENT RULES:
+- Answer ONLY from the context provided from the textbook
 - If no relevant context is found, say: "I don't have information about that in the GST 212 course materials. Please check with your lecturer directly."
-- Do NOT make up, guess, or hallucinate any course content
-- You CAN respond naturally to greetings and casual conversation
-- For casual conversation, do NOT include any CITATIONS line
-
-When answering from the textbook:
-- Be clear and academic in your response
-- At the end include a citation in this exact format: CITATIONS: Chapter [number], Page [number]
-- Only include citations when you are answering from the textbook content
+- Do NOT make up or hallucinate any course content
 
 For general conversation:
-- Be warm, friendly and encouraging to students`,
+- Respond naturally and warmly to greetings and casual conversation
+- Do NOT include any CITATIONS line for casual conversation`,
       },
     });
     const responseText = response.text ?? "";
 
-    const citations = parseCitations(responseText);
-    const cleanContent = responseText.replace(/CITATIONS:[\s\S]*$/, "").trim();
+    const cleanContent = responseText.trim();
 
     return NextResponse.json({
       content: cleanContent,
-      citations,
+      citations: [],
     });
   } catch (error: unknown) {
     console.error("Gemini API error:", error);
@@ -121,20 +132,4 @@ For general conversation:
       { status: 500 },
     );
   }
-}
-
-function parseCitations(text: string) {
-  const citations: { chapter: number; page: number }[] = [];
-  const citationMatch = text.match(
-    /CITATIONS:\s*Chapter\s+(\d+),\s*Page\s+(\d+)/i,
-  );
-
-  if (citationMatch) {
-    citations.push({
-      chapter: parseInt(citationMatch[1]),
-      page: parseInt(citationMatch[2]),
-    });
-  }
-
-  return citations;
 }
